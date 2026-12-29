@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chariot display (simulation)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="band">SIMULATION – not a real chair</header>
+<main>
+  <section id="say" data-tone="none" aria-live="polite">
+    <h1 id="word">Not known</h1>
+    <p id="line">This page needs JavaScript</p>
+  </section>
+  <section id="picture">
+    <canvas id="map" role="img" aria-label="The chair, seen from above, and the ground around it"></canvas>
+    <p id="nomap">No current map</p>
+  </section>
+  <footer>
+    <ul id="key">
+      <li><i class="clear"></i>Clear</li><li><i class="unknown"></i>Unknown</li><li><i class="blocked"></i>Blocked</li>
+      <li><i class="thing"></i>Object</li><li><i class="path"></i>Path</li>
+    </ul>
+    <p id="seen"></p>
+    <p id="age">No data</p>
+    <ul id="troubles"></ul>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

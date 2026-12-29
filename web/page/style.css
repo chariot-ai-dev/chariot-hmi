@@ -1,0 +1,28 @@
+:root { --clear: #f4f1e8; --unknown: #a9adb3; --blocked: #2b2f36; --thing: #b3261e; --path: #0b63c5; --ink: #16181c; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background: #fff; color: var(--ink); font: 20px/1.3 system-ui, sans-serif; }
+#band { background: #5b2a86; color: #fff; text-align: center; font-weight: 700; padding: .35em .5em; }
+main { flex: 1; min-height: 0; display: grid; grid-template: "say picture" auto "foot picture" 1fr / minmax(18em, 2fr) 3fr; }
+#say { grid-area: say; padding: 1em; border-left: .6em solid; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.05; }
+#line { font-size: clamp(1.4rem, 2.6vw, 2.1rem); margin-top: .4em; }
+#say[data-tone=go] { background: #dff2e1; border-color: #1c7c35; }
+#say[data-tone=care] { background: #ffefc2; border-color: #b87500; }
+#say[data-tone=stop] { background: #fbd9d5; border-color: #b3261e; }
+#say[data-tone=person] { background: #dbe9fb; border-color: #0b63c5; }
+#say[data-tone=none] { background: #e3e4e6; border-color: #60656d; }
+#picture { grid-area: picture; position: relative; min-height: 0; background: var(--unknown); }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#nomap { position: absolute; top: 8%; width: 100%; text-align: center; font-size: 2rem; font-weight: 700; }
+footer { grid-area: foot; padding: 1em; overflow: auto; display: flex; flex-direction: column; gap: .6em; }
+ul { list-style: none; padding: 0; }
+#key { display: flex; flex-wrap: wrap; gap: .2em 1.1em; }
+#key i { display: inline-block; width: 1em; height: 1em; margin-right: .35em; border: 1px solid var(--ink); vertical-align: -.12em; }
+.clear { background: var(--clear); } .blocked { background: var(--blocked); } .thing { background: var(--thing); }
+.unknown { background: repeating-linear-gradient(45deg, var(--unknown) 0 4px, #8d9299 4px 6px); }
+#key .path { height: .35em; vertical-align: .2em; background: var(--path); border: 0; }
+#age { font-weight: 700; }
+#age.old, #troubles { color: #8c1d18; font-weight: 700; }
+[hidden] { display: none !important; }
+@media (max-aspect-ratio: 1/1) { main { grid-template: "say" auto "picture" 1fr "foot" auto / 1fr; } #say { padding: .6em 1em; } footer { padding: .6em 1em; max-height: 34vh; } }

@@ -18,3 +18,5 @@ jobs:
           chmod +x "$RUNNER_TEMP/bazel"
       - name: build and test
         run: '"$RUNNER_TEMP/bazel" test //... && "$RUNNER_TEMP/bazel" build //...'
+      - name: the display
+        run: python3 -m unittest discover -s web/test && node --test web/test/view.test.mjs
