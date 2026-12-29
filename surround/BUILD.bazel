@@ -1,0 +1,49 @@
+# surround: the view around the chair from its cameras (README.md). A display, never a basis for a distance.
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+COPTS = ["-std=c++20", "-Wall", "-Wextra"]
+
+cc_library(
+    name = "surround",
+    srcs = ["surround.cc"],
+    hdrs = ["surround.hh"],
+    copts = COPTS,
+    linkopts = ["-lpthread"],
+)
+
+# libjpeg-turbo from the Bazel registry (MODULE.bazel), never the host's.
+cc_library(
+    name = "jpeg",
+    srcs = ["jpeg.cc"],
+    hdrs = ["jpeg.hh"],
+    copts = COPTS,
+    deps = ["@libjpeg_turbo//:jpeg"],
+)
+
+cc_binary(
+    name = "surround_preview",
+    srcs = ["surround_preview.cc"],
+    copts = COPTS,
+    deps = [":surround"],
+)
+
+cc_test(
+    name = "surround_test",
+    size = "medium",
+    srcs = ["surround_test.cc"],
+    copts = COPTS,
+    deps = [":surround"],
+)
+
+cc_test(
+    name = "jpeg_test",
+    size = "small",
+    srcs = ["jpeg_test.cc"],
+    copts = COPTS,
+    deps = [
+        ":jpeg",
+        "@libjpeg_turbo//:jpeg",
+    ],
+)
