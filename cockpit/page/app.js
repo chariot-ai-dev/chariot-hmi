@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const OLD_MS = 1000, SEND_MS = 50;
 let view = 'egg', shown = {number: -1, at: 0, age: Infinity}, rate = 0, url = null;
 let token = null, n = 0, flying = 0, driving = false;
-let held = {}, drag = null, away = false, run = null;
+let held = {}, drag = null, from = null, away = false, run = null;
 const down = {space: false, wheel: false, touch: false, mouse: false};       // who holds the button on the stick
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -126,7 +126,7 @@ $('seat').onsubmit = async e => {
 addEventListener('pagehide', () => { if (driving) post('/leave', {}, {keepalive: true}); });
 
 // ---- the stick and the one button on it
-function release() { held = {}; drag = null; for (const k in down) down[k] = false; }
+function release() { held = {}; drag = from = null; for (const k in down) down[k] = false; }
 function stick() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   let w = drag || fromKeys(held, performance.now()), button = Object.values(down).some(Boolean);
@@ -163,22 +163,26 @@ document.addEventListener('visibilitychange', () => { release(); away = document
 for (const k of ['focus', 'pointerdown', 'mousedown', 'keydown']) addEventListener(k, back, true);
 
 const pad = $('stick');
-const follow = e => { const b = pad.getBoundingClientRect(); drag = fromDrag(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2, b.width / 2 - $('knob').offsetWidth / 2); };
-// A mouse: left holds the stick, the wheel button is the button, anywhere on the page. Its two buttons come as mousedown and mouseup each;
+const throwOf = () => pad.getBoundingClientRect().width / 2 - $('knob').offsetWidth / 2;
+const follow = e => { const b = pad.getBoundingClientRect(); drag = fromDrag(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2, throwOf()); };
+// A mouse: the wheel button held is the hand on the stick with its button pressed: the stick goes with the mouse, from where it was pressed,
+// anywhere on the page; let go, both are let go. The left button drags the stick alone, for the wishes in automatic. The two buttons come as mousedown and mouseup each;
 // pointerdown would come only for the first. `buttons` (1 left, 4 wheel) in every move mends what was let go where no event reached us.
-let mouse = false;
+let mouse = false;                                             // and `from`: where the wheel button took the stick
 pad.addEventListener('mousedown', e => { if (e.button === 0) { mouse = driving; if (mouse) follow(e); e.preventDefault(); } });
 $('press').addEventListener('mousedown', e => { if (e.button === 0) down.mouse = driving; });
-addEventListener('mousedown', e => { if (e.button === 1 && driving) { down.wheel = true; e.preventDefault(); } }, {capture: true, passive: false});
+addEventListener('mousedown', e => { if (e.button === 1 && driving) { down.wheel = true; if (!mouse) from = [e.clientX, e.clientY]; e.preventDefault(); } }, {capture: true, passive: false});
 addEventListener('mouseup', e => {
-  if (e.button === 0) { if (mouse) drag = null; mouse = down.mouse = false; }
-  if (e.button === 1) { down.wheel = false; if (driving) e.preventDefault(); }
+  if (e.button === 0) { if (mouse) { drag = null; from = down.wheel ? [e.clientX, e.clientY] : null; } mouse = down.mouse = false; }
+  if (e.button === 1) { down.wheel = false; if (from) drag = from = null; if (driving) e.preventDefault(); }
 }, true);
 addEventListener('mousemove', e => {
   if (mouse && !(e.buttons & 1)) { mouse = false; drag = null; }
   if (!(e.buttons & 1)) down.mouse = false;
   down.wheel = driving && !!(e.buttons & 4);
+  if (from && !down.wheel) drag = from = null;
   if (mouse) follow(e);
+  else if (from) drag = fromDrag(e.clientX - from[0], e.clientY - from[1], throwOf());
 }, true);
 for (const k of ['auxclick', 'paste']) addEventListener(k, e => { if (driving && (k === 'paste' || e.button === 1)) e.preventDefault(); }, true);
 // Fingers and pens: one on the stick, another on the button

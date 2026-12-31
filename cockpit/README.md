@@ -17,7 +17,7 @@ A stick with one push button on top. The page only sends both; what they mean is
 
 | | stick | button |
 |---|---|---|
-| mouse | drag with the left button | the wheel button, anywhere on the page while you drive |
+| mouse | drag with the left button: the stick alone | the wheel button, anywhere on the page while you drive; held, the stick goes with the mouse |
 | keys | arrows or WASD | Space |
 | gamepad | left stick | any face or shoulder button |
 | touch | one thumb | a button beside the stick, shown only where there is no mouse |
