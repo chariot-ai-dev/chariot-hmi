@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chariot cockpit (simulation)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="band">SIMULATION – not a real chair</header>
+<main>
+  <section id="view">
+    <div id="frame"><img id="picture" alt="The view around the chair"><p id="old">No picture</p></div>
+    <nav id="switch" aria-label="Which view">
+      <button data-view="rl">RL</button><button data-view="fl">FL</button><button data-view="egg">EGG</button><button data-view="fr">FR</button><button data-view="rr">RR</button>
+    </nav>
+    <p id="key"><i class="kerb"></i>step over 40 mm <i class="low"></i>low step <i class="edge"></i>pavement's edge <span id="source"></span></p>
+  </section>
+  <section id="say" data-tone="none" aria-live="polite">
+    <h1 id="word">Not known</h1>
+    <p id="line">This page needs JavaScript</p>
+    <p id="numbers"></p>
+  </section>
+  <section id="hand">
+    <div id="stick" role="application" aria-label="Joystick: push it the way you want to go"><i id="knob"></i></div>
+    <div id="side">
+      <button id="squeeze">SQUEEZE<small>stop</small></button>
+      <form id="seat"><input id="code" autocomplete="off" autocapitalize="characters" placeholder="code" aria-label="The code for driving"><button id="drive">Drive</button></form>
+      <p id="who">Watching</p>
+      <p id="help">Push: drag, arrows, WASD or a gamepad. Squeeze: the button, Space or any gamepad button.</p>
+    </div>
+  </section>
+  <section id="log">
+    <p><b>Log</b> <a href="/log" download>download</a> <button id="place" hidden>Put the chair elsewhere</button></p>
+    <div><table><thead><tr><th>Time</th><th>Who</th><th>Asked</th><th>Did</th><th>Why</th></tr></thead><tbody id="events"></tbody></table></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

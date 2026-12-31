@@ -16,6 +16,7 @@ Surround view, display server and the phone remote display.
 |---|---|
 | `surround/` | EGG surround engine, display only |
 | `display/` | display server: per-client streams, stale/lost state |
+| `cockpit/` | drive the simulated chair by hand from a browser ([README](cockpit/README.md)) |
 | `web/` | the display of the simulated chair ([README](web/README.md)) |
 | `test/` | unit and contract tests |
 
