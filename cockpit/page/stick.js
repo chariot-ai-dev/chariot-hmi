@@ -20,8 +20,8 @@ export function fromDrag(dx, dy, radius) {
 }
 
 export function fromPad(pad) {
-  const squeeze = pad.buttons.some(b => b.pressed || b.value > 0.5);
-  return {...dead(-(pad.axes[1] || 0), pad.axes[0] || 0), squeeze};
+  const button = [0, 1, 2, 3, 4, 5, 6, 7].some(i => pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));   // face and shoulders
+  return {...dead(-(pad.axes[1] || 0), pad.axes[0] || 0), button};
 }
 
 function dead(forward, right) {

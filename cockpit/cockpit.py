@@ -2,6 +2,7 @@
 
 It knows nothing of a simulator. Whoever moves the chair makes a Cockpit, serves it, and calls it (README.md):
   wish()               what the rider asks now, already judged: silence, an old picture or no driver is no wish
+  wishes()             the same with every message since the last call before it
   wanted()             the views somebody looks at; only these need a picture
   picture(view, ...)   the newest picture of a view, as JPEG
   status(...)          what the chair does now
@@ -26,21 +27,24 @@ from urllib.parse import parse_qs, urlsplit
 VIEWS = ("rl", "fl", "egg", "fr", "rr")
 SILENCE = 0.3                          # s without a message from the driver: the stick counts as let go
 OLD = 1.0                              # s: a picture older than this is no picture to drive by
-LEASE = 5.0                            # s without a message: the seat is free again
+LEASE, AWAY = 5.0, 60.0                # s without a message, or with the page not in front: the seat is free again
 LOOKED = 2.0                           # s a view stays wanted after somebody asked for it
 WRONG = 5                              # wrong codes in a minute, from all together; then a minute's rest
 
-Wish = namedtuple("Wish", "forward right squeeze why")     # -1..1, + forward, + right; WHY: None, or why there is no wish
+Wish = namedtuple("Wish", "forward right button why")      # -1..1, + forward, + right; WHY: None, or why there is no wish
 NONE = Wish(0.0, 0.0, False, None)
 
 
 class Cockpit:
     def __init__(self, code, log=None, clock=time.monotonic):
+        self.told = -math.inf
+        self.run = secrets.token_hex(4)                      # a page of an earlier run loads itself again
         self.code, self.clock, self.path = code, clock, log
         self.lock = threading.Condition()
-        self.token, self.last, self.stick, self.number = None, -math.inf, NONE, -1
+        self.token, self.last, self.here, self.stick, self.number = None, -math.inf, -math.inf, NONE, -1
         self.seen = -math.inf                                # when the picture was taken that the driver looks at
         self.pictures, self.asked, self.taken = {}, {}, {}
+        self.hands = deque(maxlen=100)                       # every message since the chair last asked: (when, Wish)
         self.now, self.events, self.count, self.turn = {}, deque(maxlen=400), 0, 0
         self.wrong, self.place = deque(maxlen=WRONG), False
         self.file = open(log, "a", buffering=1) if log else None
@@ -55,9 +59,9 @@ class Cockpit:
             if not isinstance(code, str) or not hmac.compare_digest(code.strip().upper().encode(), self.code.encode()):
                 self.wrong.append(t)
                 return None, "wrong code"
-            if self.token and t - self.last < LEASE:
+            if self.token and t - self.last < LEASE and t - self.here < AWAY:
                 return None, "someone else drives"
-            self.token, self.last, self.stick, self.number, self.seen = secrets.token_urlsafe(16), t, NONE, -1, -math.inf
+            self.token, self.last, self.here, self.stick, self.number, self.seen = secrets.token_urlsafe(16), t, t, NONE, -1, -math.inf
             token = self.token
         self.event("cockpit", did="a driver takes the stick")
         return token, None
@@ -71,13 +75,14 @@ class Cockpit:
         return True
 
     def push(self, token, m):
-        """One message of the driver's stick {n, forward, right, squeeze, seen}: → None or why it is refused."""
+        """One message of the driver's stick {n, forward, right, button, seen, away}: → None or why it is refused.
+        AWAY: the page is not in front, its hand may be anywhere."""
         try:
             n, f, r = int(m["n"]), float(m["forward"]), float(m["right"])
-            seen, squeeze = int(m.get("seen", -1)), m["squeeze"]
+            seen, button, away = int(m.get("seen", -1)), m["button"], m.get("away", False)
         except (KeyError, TypeError, ValueError, OverflowError):
             return "not a stick message"
-        if not (math.isfinite(f) and math.isfinite(r) and isinstance(squeeze, bool)):
+        if not (math.isfinite(f) and math.isfinite(r) and isinstance(button, bool) and isinstance(away, bool)):
             return "not a stick message"
         with self.lock:
             if not self._is(token):
@@ -85,9 +90,11 @@ class Cockpit:
             if n <= self.number:
                 return "late"                                # overtaken on the way: an older wish never replaces a newer one
             self.number, self.last = n, self.clock()
+            self.here = self.here if away else self.last
             self.seen = self.taken.get(seen, self.seen)
             size = max(1.0, math.hypot(f, r))
-            self.stick = Wish(f / size, r / size, squeeze, None)
+            self.stick = Wish(0.0, 0.0, False, "the page is not in front") if away else Wish(f / size, r / size, button, None)
+            self.hands.append((self.last, self.stick))
         return None
 
     def move(self, token):
@@ -99,24 +106,33 @@ class Cockpit:
         return bool(self.token) and isinstance(token, str) and hmac.compare_digest(token.encode(), self.token.encode())
 
     # ---- the chair's side
+    def wishes(self):
+        """[(when, Wish)], the last one now: what the hand did since the last call, so that no short press and no moment of letting go is lost
+        between two steps of the chair."""
+        now = self.wish()
+        with self.lock:
+            t, since = self.clock(), list(self.hands)
+            self.hands.clear()
+        return ([] if now.why else since) + [(t, now)]
+
     def wish(self):
         gone = False
         with self.lock:
             t = self.clock()
-            if self.token and t - self.last > LEASE:
+            if self.token and (t - self.last > LEASE or t - self.here > AWAY):
                 self.token, self.stick, gone = None, NONE, True
             if not self.token:
                 out = Wish(0.0, 0.0, False, "nobody drives")
             elif t - self.last > SILENCE:
                 out = Wish(0.0, 0.0, False, "no word from the joystick")
-            elif self.stick.squeeze:
-                out = self.stick                              # a stop counts, whatever the picture
+            elif self.stick.why:
+                out = self.stick
             elif t - self.seen > OLD:
                 out = Wish(0.0, 0.0, False, "the picture is old")
             else:
                 out = self.stick
         if gone:
-            self.event("cockpit", did="the seat is free", why="no word from the driver for %.0f s" % LEASE)
+            self.event("cockpit", did="the seat is free", why="no word from the driver")
         return out
 
     def new_place(self):
@@ -141,7 +157,7 @@ class Cockpit:
 
     def status(self, **what):
         with self.lock:
-            self.now = what
+            self.now, self.told = what, self.clock()
 
     def event(self, who, asked="", did="", why="", show=True, **more):
         """SHOW False: only into the file."""
@@ -157,7 +173,7 @@ class Cockpit:
     def view(self, since, token=None):
         with self.lock:
             t = self.clock()
-            return dict(self.now, driver="you" if self._is(token) else "other" if self.token and t - self.last < LEASE else "none",
+            return dict(self.now, run=self.run, news_ms=round(min(1e9, 1000 * (t - self.told))), driver="you" if self._is(token) else "other" if self.token and t - self.last < LEASE else "none",
                         events=[e for e in self.events if e["n"] > since], log=bool(self.file))
 
     def newest(self, view, after, wait):

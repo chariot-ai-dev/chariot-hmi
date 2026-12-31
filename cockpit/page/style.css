@@ -16,24 +16,38 @@ button:focus-visible { outline: 3px solid #b87500; }
 #key { font-size: .85rem; }
 #key i { display: inline-block; width: 1.4em; height: .3em; vertical-align: .2em; margin: 0 .2em 0 .5em; background: #ff8c00; }
 #key .low { background: #ffe600; } #key .edge { background: #ebebeb; border: 1px solid #60656d; }
-#say { grid-area: say; padding: .5em .8em; border-left: .5em solid; min-height: 7.6em; }
-h1 { font-size: 1.9rem; line-height: 1.1; }
-#say[data-tone=go] { background: #dff2e1; border-color: #1c7c35; }
-#say[data-tone=care] { background: #ffefc2; border-color: #b87500; }
-#say[data-tone=stop] { background: #fbd9d5; border-color: #b3261e; }
-#say[data-tone=none] { background: #e3e4e6; border-color: #60656d; }
+#say { grid-area: say; position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 0 .6em; align-items: center; align-content: start; padding: .6em .8em;
+  min-height: 12.5em; color: #fff; background: #4a4f57; }
+#sign { font-size: 3.2rem; line-height: 1; width: 1.1em; text-align: center; }
+h1 { font-size: 2.1rem; line-height: 1.08; min-height: 2.16em; display: flex; align-items: center; overflow-wrap: anywhere; }
+#say > * { position: relative; }
+#fill { --ready: 0; position: absolute; inset: 0; background: #0e8f86; transform: scaleX(var(--ready)); transform-origin: left; }
+#say[data-state=ready] { background: #14532d; }
+#say[data-state=hand] { background: #0b63c5; }
+#say[data-state=back] { background: #6a3fa0; }
+#say[data-state=let_go] { background: #0e8f86; }
+#say[data-state=automatic] { background: #15803d; }
+#say[data-state=stopping] { background: #ffc53d; color: #16181c; }
+#say[data-state=stopped] { background: #b3261e; }
+#say[data-state=handed] { background: #b45309; }
+#say[data-state=none] { background: #000; outline: .3em dashed #fff; outline-offset: -.45em; }
+#numbers { grid-column: 1 / -1; white-space: pre-line; }
 #numbers { font-variant-numeric: tabular-nums; }
-#hand { grid-area: hand; display: flex; gap: .8em; align-items: center; }
-#stick { position: relative; flex: none; width: 11em; height: 11em; border-radius: 50%; border: 2px solid var(--ink); background: #eceef1; touch-action: none; cursor: grab; }
+#hand { grid-area: hand; display: flex; flex-wrap: wrap; gap: .5em .8em; align-items: center; }
+#stick { position: relative; width: 10em; height: 10em; border-radius: 50%; border: 2px solid var(--ink); background: #eceef1; touch-action: none; cursor: grab; }
 #knob { position: absolute; left: 50%; top: 50%; width: 4em; height: 4em; margin: -2em; border-radius: 50%; background: var(--ink); pointer-events: none; }
-#stick.off, #squeeze.off { opacity: .35; }
-#stick.squeezed #knob { background: #b3261e; }
-#side { flex: 1; display: flex; flex-direction: column; gap: .4em; }
-#squeeze { background: #b3261e; color: #fff; font-size: 1.2rem; touch-action: none; user-select: none; -webkit-user-select: none; }
-#squeeze small { display: block; font-weight: 400; }
+#stick.off, #press.off { opacity: .35; }
+#stick.pressed #knob { background: radial-gradient(#ffe14d 0 45%, #16181c 50%); box-shadow: 0 0 1.2em .4em #ffb000; }
+#press { display: none; }
+#side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .4em; }
+#press { background: #b3261e; color: #fff; font-size: 1rem; min-height: 4.2em; touch-action: none; user-select: none; -webkit-user-select: none; }
+#press small { display: block; font-weight: 400; }
 #seat { display: flex; gap: .3em; }
 #code { font: inherit; width: 7em; flex: 1; padding: .4em; border: 1px solid var(--line); text-transform: uppercase; }
-#help { font-size: .8rem; }
+#help { font-size: .8rem; flex-basis: 100%; }
+#next { flex-basis: 100%; min-height: 2.7em; font-weight: 700; }
+#drive { white-space: nowrap; min-width: 0; padding-left: .4em; padding-right: .4em; }
+#drive.mine { flex: 1; background: #1c7c35; }
 #log { grid-area: log; min-height: 0; display: flex; flex-direction: column; font-size: .8rem; }
 #log div { flex: 1; min-height: 8em; overflow: auto; border: 1px solid var(--line); }
 #log p { padding-bottom: .3em; } #place { padding: .1em .5em; float: right; }
@@ -44,5 +58,7 @@ td, th { padding: .15em .4em; vertical-align: top; border-bottom: 1px solid #ece
 @media (max-width: 60em), (max-aspect-ratio: 1/1) {
   main { grid-template: "view" auto "say" auto "hand" auto "log" auto / minmax(0, 1fr); padding: .3em; }
   main { flex: none; } #view { min-height: auto; }
-  #frame { flex: none; aspect-ratio: 4 / 3; } #say { min-height: 6em; } #log div { max-height: 14em; }
+  #frame { flex: none; aspect-ratio: 4 / 3; } #say { min-height: 10em; } #log div { max-height: 14em; }
 }
+/* only where there is no mouse: a phone must be able to stop the chair out of automatic */
+@media (hover: none) and (pointer: coarse) { #press { display: block; } }

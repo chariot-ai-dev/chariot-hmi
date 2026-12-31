@@ -16,8 +16,8 @@ class Rules(unittest.TestCase):
         self.c.picture("egg", 1, self.t, b"x")
         self.token, _ = self.c.take("abcd2345")
 
-    def push(self, n, forward=1.0, squeeze=False, seen=1, token=None):
-        return self.c.push(token or self.token, dict(n=n, forward=forward, right=0.0, squeeze=squeeze, seen=seen))
+    def push(self, n, forward=1.0, button=False, seen=1, token=None):
+        return self.c.push(token or self.token, dict(n=n, forward=forward, right=0.0, button=button, seen=seen))
 
     def test_a_push_is_a_wish(self):
         self.assertIsNone(self.push(1))
@@ -54,8 +54,28 @@ class Rules(unittest.TestCase):
         self.t += 0.2
         self.push(2)
         self.assertEqual(self.c.wish(), (0.0, 0.0, False, "the picture is old"))
-        self.push(3, squeeze=True)
-        self.assertTrue(self.c.wish().squeeze)               # a stop counts all the same
+
+    def test_a_page_not_in_front_is_no_wish_and_keeps_the_seat_a_while(self):
+        self.push(1)
+        n = 1
+        for _ in range(30):
+            n, self.t = n + 1, self.t + 1.0
+            self.c.push(self.token, dict(n=n, forward=1, right=0, button=True, away=True))
+            self.assertIn("front", self.c.wish().why)
+        self.assertEqual(self.c.take("ABCD2345"), (None, "someone else drives"))
+        for _ in range(35):
+            n, self.t = n + 1, self.t + 1.0
+            self.c.push(self.token, dict(n=n, forward=1, right=0, button=True, away=True))
+            self.c.wish()
+        self.assertIsNotNone(self.c.take("ABCD2345")[0])
+
+    def test_no_message_is_lost_between_two_steps(self):
+        for n in range(1, 5):
+            self.push(n, button=n == 2)
+            self.t += 0.02
+        got = self.c.wishes()
+        self.assertEqual([w.button for _, w in got], [False, True, False, False, False])
+        self.assertEqual(len(self.c.wishes()), 1)
 
     def test_no_picture_seen_no_wish(self):
         self.push(1, seen=999)
@@ -67,7 +87,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.c.wish().forward, 0.0)
 
     def test_bad_messages(self):
-        for m in ({}, dict(n=1, forward=float("nan"), right=0, squeeze=False), dict(n=1, forward=1, right=0, squeeze="no")):
+        for m in ({}, dict(n=1, forward=float("nan"), right=0, button=False), dict(n=1, forward=1, right=0, button="no")):
             self.assertEqual(self.c.push(self.token, m), "not a stick message")
 
 
@@ -107,7 +127,7 @@ class Http(unittest.TestCase):
         self.assertEqual(self.ask("GET", "/picture/egg?after=6"), (200, b"jpeg"))
         self.assertEqual(self.ask("GET", "/")[0], 200)
         self.assertEqual(self.ask("POST", "/drive", dict(code="x"), Content_Type="application/json")[0], 403)
-        self.assertEqual(self.ask("POST", "/stick", dict(n=1, forward=1, right=0, squeeze=False), Content_Type="application/json")[0], 403)
+        self.assertEqual(self.ask("POST", "/stick", dict(n=1, forward=1, right=0, button=False), Content_Type="application/json")[0], 403)
 
     def test_an_old_picture_is_given_only_when_no_other_comes_and_says_its_age(self):
         self.c.picture("egg", 7, self.c.clock() - 5, b"old")

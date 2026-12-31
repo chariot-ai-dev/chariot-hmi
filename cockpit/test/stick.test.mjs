@@ -12,7 +12,8 @@ test('a drag up is forward, and never more than all of it', () => {
   assert.deepEqual(fromDrag(0, -500, 50), {forward: 1, right: 0});
   assert.deepEqual(fromDrag(2, 2, 50), {forward: 0, right: 0});
 });
-test('a gamepad at rest does nothing, any button squeezes', () => {
-  assert.deepEqual(fromPad({axes: [0.05, -0.05], buttons: [{pressed: false, value: 0}]}), {forward: 0, right: 0, squeeze: false});
-  assert.ok(fromPad({axes: [0, -1], buttons: [{pressed: true, value: 1}]}).squeeze);
+test('a gamepad at rest does nothing, a face or shoulder button is the button', () => {
+  assert.deepEqual(fromPad({axes: [0.05, -0.05], buttons: [{pressed: false, value: 0}]}), {forward: 0, right: 0, button: false});
+  assert.ok(fromPad({axes: [0, -1], buttons: [{pressed: true, value: 1}]}).button);
+  assert.ok(!fromPad({axes: [0, 0], buttons: [...Array(8).fill({pressed: false, value: 0}), {pressed: true, value: 1}]}).button);
 });

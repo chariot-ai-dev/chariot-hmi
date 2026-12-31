@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id);
 const OLD_MS = 1000, SEND_MS = 50;
 let view = 'egg', shown = {number: -1, at: 0, age: Infinity}, rate = 0, url = null;
 let token = null, n = 0, flying = 0, driving = false;
-let held = {}, drag = null, pressed = false;
+let held = {}, drag = null, away = false, run = null;
+const down = {space: false, wheel: false, touch: false, mouse: false};       // who holds the button on the stick
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const post = (path, body, more) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', ...(token ? {'X-Driver': token} : {})},
@@ -42,24 +43,56 @@ function show(v) {
 let since = 0;
 async function state() {
   for (;;) {
+    const mine = token;                                        // an answer to a question from before the seat was taken says nothing of it
     try {
-      const s = await (await fetch(`/state?after=${since}`, {headers: token ? {'X-Driver': token} : {}})).json();
-      draw(s);
-    } catch (e) { say('none', 'No connection', 'The cockpit does not answer'); }
-    await wait(150);
+      const s = await (await fetch(`/state?after=${since}`, {headers: mine ? {'X-Driver': mine} : {}, signal: AbortSignal.timeout(1500)})).json();
+      if (mine === token) draw(s);
+    } catch (e) { $('next').textContent = ''; }                 // silence() says it
+    await wait(100);
   }
 }
-function say(tone, word, line) { $('say').dataset.tone = tone; $('word').textContent = word; $('line').textContent = line; }
+// The state is the chair's own, word for word. Here it only gets its sign; its colour is in style.css
+const SIGNS = {brake: 'P', ready: '✓', hand: '▲', back: '▼', let_go: '◎', automatic: 'A', stopping: '▮▮', stopped: '✕', handed: '⇄', none: '?'};
+const NEWS_MS = 500;                                           // without news for so long the last state is not shown any more
+let heard = -Infinity;
+function say(state, word, small) {
+  if ($('say').dataset.state !== state) $('say').dataset.state = state;
+  if ($('word').textContent !== word) $('word').textContent = word;
+  $('sign').textContent = SIGNS[state] || '…';
+  $('numbers').textContent = small;
+}
+function numbers(s) {
+  const out = [];
+  if (s.state === 'automatic') {
+    const held = s.speed < s.wished - 0.05 && s.why;
+    out.push(`Speed ${s.speed.toFixed(1)} m/s, wished ${s.wished.toFixed(1)}${held ? '. Slower: ' + s.why : ''}`);
+    out.push(`${s.fork ? `Fork in ${s.fork.in.toFixed(0)} m (${s.fork.ways.join(', ')})` : 'Next fork'}: ${s.choice || 'straight on'}`, `Drives: ${s.drives}`);
+  } else out.push(`Speed ${s.speed.toFixed(1)} m/s${s.why && ['hand', 'back', 'let_go'].includes(s.state) ? '. Slower: ' + s.why : ''}`);
+  out.push(`Parking brake ${s.brake ? 'closed' : 'open'} · picture ${isFinite(age()) ? Math.round(age()) + ' ms old, ' + rate.toFixed(0) + ' /s' : 'none'}`);
+  return out.join('\n');
+}
+function silence() {
+  if (performance.now() - heard > NEWS_MS) { say('none', 'NO CONNECTION', 'No news from the chair. What it does now is not known here'); $('fill').style.setProperty('--ready', 0); }
+}
 function draw(s) {
-  say(s.tone || 'none', s.word || 'Starting', s.why || '');
-  const v = s.speed;
-  $('numbers').textContent = v === undefined ? '' : `${v.toFixed(2)} m/s · brake ${s.brake ? 'on' : 'off'} · picture ${isFinite(age()) ? Math.round(age()) + ' ms old, ' + rate.toFixed(0) + ' /s' : 'none'}`;
+  if (run && s.run !== run) return location.reload();          // another run, and maybe another page
+  run = s.run;
+  if (s.speed === undefined) { heard = performance.now(); say('starting', 'STARTING', s.why || ''); }
+  else if (s.news_ms < NEWS_MS) {
+    heard = performance.now() - s.news_ms;
+    say(s.state, s.word, numbers(s));
+    $('fill').style.setProperty('--ready', s.state === 'hand' ? s.ready : 0);
+  }
   $('source').textContent = s.source ? `· Lines and objects: ${s.source}` : '';
   if (driving && s.driver !== 'you') { driving = false; token = null; }
-  $('seat').hidden = driving;
+  $('code').hidden = driving;
+  $('drive').textContent = driving ? 'You drive · give back' : 'Drive';
+  $('drive').classList.toggle('mine', driving);
+  $('does').textContent = s.press || '';
+  $('next').textContent = driving ? s.next || '' : s.driver === 'other' ? 'Someone else drives. You can watch' : 'Press Drive to take the stick';
   $('place').hidden = !driving;
-  $('who').textContent = driving ? 'You drive' : refusal || (s.driver === 'other' ? 'Watching: someone else drives' : 'Watching: nobody drives');
-  for (const id of ['stick', 'squeeze']) $(id).classList.toggle('off', !driving);
+  $('who').textContent = driving ? 'Your hand is on the stick' : refusal || (s.driver === 'other' ? 'Watching: someone else drives' : 'Watching: nobody drives');
+  for (const id of ['stick', 'press']) $(id).classList.toggle('off', !driving);
   const box = $('events').closest('div'), end = box.scrollTop + box.clientHeight > box.scrollHeight - 30;
   for (const e of s.events) {
     since = e.n;
@@ -75,56 +108,91 @@ let refusal = '';
 $('code').value = decodeURIComponent(location.hash.slice(1));
 $('seat').onsubmit = async e => {
   e.preventDefault();
+  if (driving) {
+    driving = false;
+    release();
+    await post('/leave', {}).catch(() => {});
+    token = null;
+    return;
+  }
   try {
     const r = await (await post('/drive', {code: $('code').value})).json();
     refusal = r.why ? 'Watching: ' + r.why : '';
-    if (r.token) { token = r.token; n = 0; driving = true; release(); $('drive').blur(); }
+    if (r.token) { token = r.token; n = 0; driving = true; release(); away = false; $('drive').blur(); }
   } catch (err) { refusal = 'Watching: no connection'; }
 };
 addEventListener('pagehide', () => { if (driving) post('/leave', {}, {keepalive: true}); });
 
-// ---- the stick
-function release() { held = {}; drag = null; pressed = false; }
+// ---- the stick and the one button on it
+function release() { held = {}; drag = null; for (const k in down) down[k] = false; }
 function stick() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-  let w = drag || fromKeys(held, performance.now()), squeeze = pressed;
+  let w = drag || fromKeys(held, performance.now()), button = Object.values(down).some(Boolean);
   for (const p of pads) {
     const g = fromPad(p);
-    squeeze = squeeze || g.squeeze;
+    button = button || g.button;
     if (!drag && !Object.keys(held).length && (g.forward || g.right)) w = g;
   }
-  return {forward: w.forward, right: w.right, squeeze};
+  return {forward: w.forward, right: w.right, button};
 }
 setInterval(() => {
-  const w = driving ? stick() : {forward: 0, right: 0, squeeze: false}, r = $('stick').clientWidth / 2 - $('knob').offsetWidth / 2;
+  silence();
+  const w = driving ? stick() : {forward: 0, right: 0, button: false}, r = $('stick').clientWidth / 2 - $('knob').offsetWidth / 2;
   $('knob').style.transform = `translate(${w.right * r}px, ${-w.forward * r}px)`;
-  $('stick').classList.toggle('squeezed', w.squeeze);
+  $('stick').classList.toggle('pressed', w.button);
   $('old').hidden = age() < OLD_MS;
   $('old').textContent = isFinite(age()) ? `Old picture: ${(age() / 1000).toFixed(1)} s` : 'No picture';
-  if (!driving || document.hidden || flying > 3) return;     // silence: the chair stops by itself
+  if (!driving || flying > 3) return;                          // silence: the chair stops by itself, in automatic too
   ++flying;
-  post('/stick', {n: ++n, ...w, seen: shown.number}, {signal: AbortSignal.timeout(1000)}).catch(() => {}).finally(() => --flying);
+  post('/stick', {n: ++n, ...w, seen: shown.number, away: away || document.hidden}, {signal: AbortSignal.timeout(1000)}).catch(() => {}).finally(() => --flying);
 }, SEND_MS);
 
 const typing = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
   if (!driving || typing(e)) return;
-  if (e.code === 'Space') { pressed = true; e.preventDefault(); }
+  if (e.code === 'Space') { down.space = true; e.preventDefault(); }
   else if (KEYS[e.code]) { held[e.code] ??= performance.now(); e.preventDefault(); }
 });
-addEventListener('keyup', e => { if (e.code === 'Space') pressed = false; delete held[e.code]; });
-addEventListener('blur', release);
-document.addEventListener('visibilitychange', release);
+addEventListener('keyup', e => { if (e.code === 'Space') { down.space = false; if (driving && !typing(e)) e.preventDefault(); } delete held[e.code]; });
+// the page is not in front: the chair stops, and the next touch, key or click here ends that
+const back = () => { away = false; };
+addEventListener('blur', () => { release(); away = true; });
+document.addEventListener('visibilitychange', () => { release(); away = document.hidden; });
+for (const k of ['focus', 'pointerdown', 'mousedown', 'keydown']) addEventListener(k, back, true);
 
 const pad = $('stick');
 const follow = e => { const b = pad.getBoundingClientRect(); drag = fromDrag(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2, b.width / 2 - $('knob').offsetWidth / 2); };
-pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); follow(e); };
-pad.onpointermove = e => { if (drag) follow(e); };
-pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = () => { drag = null; };
-$('squeeze').onpointerdown = e => { $('squeeze').setPointerCapture(e.pointerId); pressed = true; };
-$('squeeze').onpointerup = $('squeeze').onpointercancel = $('squeeze').onlostpointercapture = () => { pressed = false; };
-$('squeeze').oncontextmenu = e => e.preventDefault();
-$('squeeze').onkeydown = $('squeeze').onkeyup = e => { if (e.code === 'Space') e.preventDefault(); };
+// A mouse: left holds the stick, the wheel button is the button, anywhere on the page. Its two buttons come as mousedown and mouseup each;
+// pointerdown would come only for the first. `buttons` (1 left, 4 wheel) in every move mends what was let go where no event reached us.
+let mouse = false;
+pad.addEventListener('mousedown', e => { if (e.button === 0) { mouse = driving; if (mouse) follow(e); e.preventDefault(); } });
+$('press').addEventListener('mousedown', e => { if (e.button === 0) down.mouse = driving; });
+addEventListener('mousedown', e => { if (e.button === 1 && driving) { down.wheel = true; e.preventDefault(); } }, {capture: true, passive: false});
+addEventListener('mouseup', e => {
+  if (e.button === 0) { if (mouse) drag = null; mouse = down.mouse = false; }
+  if (e.button === 1) { down.wheel = false; if (driving) e.preventDefault(); }
+}, true);
+addEventListener('mousemove', e => {
+  if (mouse && !(e.buttons & 1)) { mouse = false; drag = null; }
+  if (!(e.buttons & 1)) down.mouse = false;
+  down.wheel = driving && !!(e.buttons & 4);
+  if (mouse) follow(e);
+}, true);
+for (const k of ['auxclick', 'paste']) addEventListener(k, e => { if (driving && (k === 'paste' || e.button === 1)) e.preventDefault(); }, true);
+// Fingers and pens: one on the stick, another on the button
+const finger = (el, on, move, off) => {
+  let id = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || id !== null || !driving) return;
+    id = e.pointerId; el.setPointerCapture(id); e.preventDefault(); on(e);
+  });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, e => { if (e.pointerId === id) { id = null; off(); } });
+};
+finger(pad, follow, e => { if (drag) follow(e); }, () => { drag = null; });
+finger($('press'), () => { down.touch = true; }, () => {}, () => { down.touch = false; });
+for (const el of [pad, $('press')]) el.oncontextmenu = e => e.preventDefault();
+$('press').onkeydown = $('press').onkeyup = e => { if (e.code === 'Space') e.preventDefault(); };
 $('switch').onclick = e => { if (e.target.dataset.view) { show(e.target.dataset.view); e.target.blur(); } };
 $('place').onclick = () => { post('/place', {}).catch(() => {}); $('place').blur(); };
 

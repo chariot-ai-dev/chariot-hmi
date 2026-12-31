@@ -27,7 +27,7 @@ class Egg:
             raise ValueError(error)
         self.shape = (lib.egg_height(self.h), lib.egg_width(self.h), 3)
 
-    def draw(self, frames, v, omega, dt, boxes=(), lines=(), forward=0.0, left=0.0, squeeze=False, v_max=1.5, w_max=1.0, mode="", reason=""):
+    def draw(self, frames, v, omega, dt, boxes=(), lines=(), forward=0.0, left=0.0, button=False, v_max=1.5, w_max=1.0, mode="", reason=""):
         """FRAMES {name: BGR array}; one that is missing is hatched: do not pass an old one. BOXES, LINES: see egg.cc. → a BGR array."""
         keep, ptr = [], (C.c_void_p * len(self.names))()
         for i, (name, size) in enumerate(zip(self.names, self.sizes)):
@@ -41,5 +41,5 @@ class Egg:
         b, l = np.array(boxes, np.float64).reshape(-1, 8), np.array(lines, np.float64).reshape(-1, 7)
         out = np.empty(self.shape, np.uint8)
         self.lib.egg_draw(self.h, ptr, len(ptr), v, omega, dt, b.ctypes.data_as(D), len(b), l.ctypes.data_as(D), len(l), forward, left,
-                          int(squeeze), v_max, w_max, mode.encode("ascii", "replace"), reason.encode("ascii", "replace"), out.ctypes.data)
+                          int(button), v_max, w_max, mode.encode("ascii", "replace"), reason.encode("ascii", "replace"), out.ctypes.data)
         return out

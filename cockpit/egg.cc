@@ -74,7 +74,7 @@ void egg_free(void* h) { delete static_cast<Egg*>(h); }
 // LINES: rows of x1 y1 z1 x2 y2 z2 kind (0 the pavement's edge, 1 a step that blocks, 2 a low step).
 // OUT: width * height * 3 bytes, BGR.
 void egg_draw(void* h, const uint8_t* const* frames, int n, double v, double omega, double dt, const double* boxes, int nboxes,
-              const double* lines, int nlines, double forward, double left, int squeeze, double v_max, double w_max, const char* mode,
+              const double* lines, int nlines, double forward, double left, int button, double v_max, double w_max, const char* mode,
               const char* reason, uint8_t* out) {
     auto& e = *static_cast<Egg*>(h);
     std::vector<OverlayBox> b;
@@ -86,7 +86,7 @@ void egg_draw(void* h, const uint8_t* const* frames, int n, double v, double ome
         b.push_back(o);
     }
     OverlayInput in;
-    in.on = true; in.x = forward; in.y = left; in.button = squeeze != 0; in.v_max = v_max; in.w_max = w_max; in.mode = mode; in.reason = reason;
+    in.on = true; in.x = forward; in.y = left; in.button = button != 0; in.v_max = v_max; in.w_max = w_max; in.mode = mode; in.reason = reason;
     e.engine.update({v, omega}, dt);
     e.engine.set_overlays(std::move(b), {});
     e.engine.set_input(std::move(in));

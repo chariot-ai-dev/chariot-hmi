@@ -16,19 +16,21 @@
     </nav>
     <p id="key"><i class="kerb"></i>step over 40 mm <i class="low"></i>low step <i class="edge"></i>pavement's edge <span id="source"></span></p>
   </section>
-  <section id="say" data-tone="none" aria-live="polite">
-    <h1 id="word">Not known</h1>
-    <p id="line">This page needs JavaScript</p>
-    <p id="numbers"></p>
+  <section id="say" data-state="none" aria-live="polite">
+    <div id="fill"></div>
+    <b id="sign" aria-hidden="true">?</b>
+    <h1 id="word">NO CONNECTION</h1>
+    <p id="numbers">This page needs JavaScript</p>
   </section>
   <section id="hand">
-    <div id="stick" role="application" aria-label="Joystick: push it the way you want to go"><i id="knob"></i></div>
+    <div id="stick" role="application" aria-label="Joystick: hold its button and push it the way you want to go"><i id="knob"></i></div>
     <div id="side">
-      <button id="squeeze">SQUEEZE<small>stop</small></button>
+      <button id="press">BUTTON<br>ON THE STICK<small id="does">hold and push: drive</small></button>
       <form id="seat"><input id="code" autocomplete="off" autocapitalize="characters" placeholder="code" aria-label="The code for driving"><button id="drive">Drive</button></form>
       <p id="who">Watching</p>
-      <p id="help">Push: drag, arrows, WASD or a gamepad. Squeeze: the button, Space or any gamepad button.</p>
     </div>
+    <p id="next" aria-live="polite"></p>
+    <p id="help">Mouse: left holds the stick, the wheel button is its button. Keys: arrows or WASD, and Space. Gamepad: any face or shoulder button. Phone: one thumb on each.</p>
   </section>
   <section id="log">
     <p><b>Log</b> <a href="/log" download>download</a> <button id="place" hidden>Put the chair elsewhere</button></p>
