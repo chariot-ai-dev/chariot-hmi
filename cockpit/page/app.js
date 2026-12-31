@@ -52,7 +52,7 @@ async function state() {
   }
 }
 // The state is the chair's own, word for word. Here it only gets its sign; its colour is in style.css
-const SIGNS = {brake: 'P', ready: '✓', hand: '▲', back: '▼', let_go: '◎', automatic: 'A', stopping: '▮▮', stopped: '✕', handed: '⇄', none: '?'};
+const SIGNS = {brake: 'P', ready: '✓', hand: '▲', back: '▼', let_go: '◎', automatic: 'A', waiting: 'A', stopping: '▮▮', stopped: '✕', handed: '⇄', none: '?'};
 const NEWS_MS = 500;                                           // without news for so long the last state is not shown any more
 let heard = -Infinity;
 function say(state, word, small) {
@@ -63,7 +63,7 @@ function say(state, word, small) {
 }
 function numbers(s) {
   const out = [];
-  if (s.state === 'automatic') {
+  if (s.state === 'automatic' || s.state === 'waiting') {
     const held = s.speed < s.wished - 0.05 && s.why;
     out.push(`Speed ${s.speed.toFixed(1)} m/s, wished ${s.wished.toFixed(1)}${held ? '. Slower: ' + s.why : ''}`);
     out.push(`${s.fork ? `Fork in ${s.fork.in.toFixed(0)} m (${s.fork.ways.join(', ')})` : 'Next fork'}: ${s.choice || 'straight on'}`, `Drives: ${s.drives}`);

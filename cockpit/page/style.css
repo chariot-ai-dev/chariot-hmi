@@ -27,6 +27,7 @@ h1 { font-size: 2.1rem; line-height: 1.08; min-height: 2.16em; display: flex; al
 #say[data-state=back] { background: #6a3fa0; }
 #say[data-state=let_go] { background: #0e8f86; }
 #say[data-state=automatic] { background: #15803d; }
+#say[data-state=waiting] { background: #ffc53d; color: #16181c; }
 #say[data-state=stopping] { background: #ffc53d; color: #16181c; }
 #say[data-state=stopped] { background: #b3261e; }
 #say[data-state=handed] { background: #b45309; }
