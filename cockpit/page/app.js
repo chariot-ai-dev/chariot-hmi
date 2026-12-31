@@ -93,7 +93,9 @@ function draw(s) {
   $('place').hidden = !driving;
   $('who').textContent = driving ? 'Your hand is on the stick' : refusal || (s.driver === 'other' ? 'Watching: someone else drives' : 'Watching: nobody drives');
   for (const id of ['stick', 'press']) $(id).classList.toggle('off', !driving);
-  const box = $('events').closest('div'), end = box.scrollTop + box.clientHeight > box.scrollHeight - 30;
+  const box = $('events').closest('div'), end = !box.held;
+  // It follows the news unless somebody scrolled up in it. (Asked by the distance to the end alone, a few lines at once stopped it for good.)
+  box.onwheel = box.onpointerup = box.onkeyup = () => setTimeout(() => { box.held = box.scrollTop + box.clientHeight < box.scrollHeight - 30; }, 150);
   for (const e of s.events) {
     since = e.n;
     const row = $('events').insertRow();
