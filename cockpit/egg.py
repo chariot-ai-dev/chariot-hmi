@@ -19,6 +19,7 @@ class Egg:
         lib.egg_draw.argtypes = [C.c_void_p, C.POINTER(C.c_void_p), C.c_int, C.c_double, C.c_double, C.c_double, D, C.c_int, D, C.c_int,
                                  C.c_double, C.c_double, C.c_int, C.c_double, C.c_double, C.c_char_p, C.c_char_p, C.c_void_p]
         lib.egg_draw.restype = None
+        lib.egg_map.argtypes, lib.egg_map.restype = [C.c_void_p, C.c_void_p, C.c_int, C.c_double], None
         rows = np.array([tuple(pose) + tuple(lens) for _, pose, lens in cameras], np.float64)
         self.names, self.sizes = [c[0] for c in cameras], [(int(c[2][1]), int(c[2][0]), 3) for c in cameras]
         self.h = lib.egg_new(params.encode(), ",".join(self.names).encode(), rows.ctypes.data_as(D), len(rows))
@@ -27,8 +28,14 @@ class Egg:
             raise ValueError(error)
         self.shape = (lib.egg_height(self.h), lib.egg_width(self.h), 3)
 
+    def lay(self, room, people, half):
+        """Over the floor in all pictures from now on: ROOM and PEOPLE, n x n, 0 to 1: how little room there is (yellow to red) and how likely
+        somebody is there soon (violet). Rows from x = -HALF m on (forward is up), columns from y = -HALF on (left)."""
+        m = np.ascontiguousarray(np.stack([room, people], -1).clip(0, 1) * 255, np.float64).astype(np.uint8)
+        self.lib.egg_map(self.h, m.ctypes.data, len(m), half)
+
     def draw(self, frames, v, omega, dt, boxes=(), lines=(), forward=0.0, left=0.0, button=False, v_max=1.5, w_max=1.0, mode="", reason=""):
-        """FRAMES {name: BGR array}; one that is missing is hatched: do not pass an old one. BOXES, LINES: see egg.cc. → a BGR array."""
+        """FRAMES {name: BGR array}; one that is missing leaves grey: do not pass an old one. BOXES, LINES: see egg.cc. → a BGR array."""
         keep, ptr = [], (C.c_void_p * len(self.names))()
         for i, (name, size) in enumerate(zip(self.names, self.sizes)):
             f = frames.get(name)

@@ -7,7 +7,7 @@ Nothing here knows a simulator, and nothing here reaches a real chair.
 | | |
 |---|---|
 | `cockpit.py` | who drives, what they ask, the log, the page's server. Python's standard library only |
-| `egg.cc`, `egg.py` | the engine of `surround/` for Python, with lines on the ground. `g++ -std=c++20 -O3 -fPIC -shared -pthread cockpit/egg.cc surround/surround.cc -o libegg.so` |
+| `egg.cc`, `egg.py` | the engine of `surround/` for Python, with lines on the ground and a coloured map over the floor: yellow little room, red none, violet where people may be within 2 s, grey what no camera sees. `g++ -std=c++20 -O3 -fPIC -shared -pthread cockpit/egg.cc surround/surround.cc -o libegg.so` |
 | `forward.py` | passes one address and port on to the cockpit's Unix socket |
 | `page/` | the page, no build step |
 

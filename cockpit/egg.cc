@@ -1,10 +1,13 @@
-// The egg (surround/) as a small C interface, for Python's ctypes (egg.py). It adds one thing the engine does not have: lines on the
-// ground (kerbs, the pavement's edge), drawn through the engine's own world_to_px so that they lie where the picture shows the ground.
+// The egg (surround/) as a small C interface, for Python's ctypes (egg.py). It adds two things the engine does not have: lines on the
+// ground (kerbs, the pavement's edge), drawn through the engine's own world_to_px so that they lie where the picture shows the ground, and
+// a map laid over the floor as colour (what is near, where people may be). Floor that no camera sees is plain grey, not hatched.
 // Frame: x forward, y left, z up, metres, origin on the floor below the middle of the drive axle.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "../surround/surround.hh"
@@ -16,7 +19,63 @@ struct Egg {
     Engine engine;
     std::vector<uint8_t> out;
     std::string error;
+    std::vector<uint8_t> map;                                  // n x n x 2: no room, people; 0..255; rows from x = -half on, columns from y = -half on
+    int n = 0;
+    double half = 0;
 };
+
+constexpr int STEP = 8;                                        // px between the points whose place on the floor is worked out
+constexpr double OPAQUE = 0.55;                                // of the map's colour, at most: the ground stays to be seen
+
+// The floor's colours, below the boxes and the chair's outline.
+void floor(Egg& e) {
+    const int w = int(e.engine.width()), h = int(e.engine.height()), gw = w / STEP + 2, gh = h / STEP + 2;
+    const auto& p = e.engine.params();
+    struct At { double x, y, z; bool ok; };
+    std::vector<At> at(size_t(gw) * gh);
+    for (int j = 0; j < gh; ++j)
+        for (int i = 0; i < gw; ++i) {
+            double P[3];
+            auto& a = at[size_t(j) * gw + i];
+            a.ok = e.engine.surface(e.engine.layout(i * STEP, j * STEP), P) && P[2] < 0.9 * p.eye_z;
+            if (!a.ok) continue;
+            const double k = p.eye_z / (p.eye_z - std::max(0.0, P[2]));      // on the bowl's wall: where the eye's ray meets the floor
+            a = {p.ox + (P[0] - p.ox) * k, P[1] * k, P[2], true};
+        }
+    auto rows = [&](int y0, int y1) {
+    for (int y = y0; y < y1; ++y)
+        for (int x = 0; x < w; ++x) {
+            const int i = x / STEP, j = y / STEP;
+            const At &a = at[size_t(j) * gw + i], &b = at[size_t(j) * gw + i + 1], &c = at[size_t(j + 1) * gw + i], &d = at[size_t(j + 1) * gw + i + 1];
+            if (!(a.ok && b.ok && c.ok && d.ok)) continue;
+            uint8_t* o = &e.out[(size_t(y) * w + x) * 3];
+            if (!(o[0] | o[1] | o[2]) && a.z < 0.01) o[0] = o[1] = o[2] = 62;      // no camera sees it
+            if (!e.n) continue;
+            const double u = double(x % STEP) / STEP, v = double(y % STEP) / STEP;
+            const double X = (a.x * (1 - u) + b.x * u) * (1 - v) + (c.x * (1 - u) + d.x * u) * v;
+            const double Y = (a.y * (1 - u) + b.y * u) * (1 - v) + (c.y * (1 - u) + d.y * u) * v;
+            const double r = (X + e.half) / (2 * e.half) * (e.n - 1), s = (Y + e.half) / (2 * e.half) * (e.n - 1);
+            if (r < 0 || s < 0 || r >= e.n - 1 || s >= e.n - 1) continue;
+            const int ri = int(r), si = int(s);
+            const double fr = r - ri, fs = s - si;
+            const uint8_t *q = &e.map[(size_t(ri) * e.n + si) * 2], *t = q + size_t(e.n) * 2;
+            double m[2];
+            for (int k = 0; k < 2; ++k) m[k] = ((q[k] * (1 - fs) + q[k + 2] * fs) * (1 - fr) + (t[k] * (1 - fs) + t[k + 2] * fs) * fr) / 255;
+            if (m[0] < 0.004 && m[1] < 0.004) continue;
+            const double shut[3] = {30, 200 * (1 - m[0]) + 20, 245}, who[3] = {235, 60, 190};      // BGR: yellow to red; violet
+            for (int k = 0; k < 3; ++k) {
+                double g = o[k];
+                g += (shut[k] - g) * OPAQUE * std::min(1.0, 1.6 * m[0]);
+                g += (who[k] - g) * OPAQUE * std::min(1.0, 1.6 * m[1]);
+                o[k] = uint8_t(std::lround(g));
+            }
+        }
+    };
+    constexpr int PARTS = 4;
+    std::vector<std::thread> th;
+    for (int t = 0; t < PARTS; ++t) th.emplace_back(rows, h * t / PARTS, h * (t + 1) / PARTS);
+    for (auto& t : th) t.join();
+}
 
 void dot(std::vector<uint8_t>& img, int w, int h, double u, double v, const uint8_t c[3]) {
     for (int y = int(v) - 1; y <= int(v) + 1; ++y)
@@ -50,6 +109,7 @@ void* egg_new(const char* params, const char* ids, const double* cams, int n) {
     auto* e = new Egg;
     Params p;
     if (e->error = p.parse(params); !e->error.empty()) return e;
+    p.hatch = p.overlays = false;                              // the floor's colours come first, and then the overlays
     std::vector<Camera> rig;
     const std::string names = ids;                              // "fl,fr,rl,rr"
     size_t at = 0;
@@ -69,6 +129,13 @@ const char* egg_error(void* h) { return static_cast<Egg*>(h)->error.c_str(); }
 int egg_width(void* h) { return int(static_cast<Egg*>(h)->engine.width()); }
 int egg_height(void* h) { return int(static_cast<Egg*>(h)->engine.height()); }
 void egg_free(void* h) { delete static_cast<Egg*>(h); }
+
+// MAP: n x n x 2 bytes for the floor within HALF metres, laid over it as colour: how little room there is, and where people may be. n 0: none.
+void egg_map(void* h, const uint8_t* map, int n, double half) {
+    auto& e = *static_cast<Egg*>(h);
+    e.map.assign(map, map + size_t(n) * n * 2);
+    e.n = n; e.half = half;
+}
 
 // FRAMES: one BGR picture per camera, or null where there is no current one. BOXES: rows of x y z0 yaw hx hy h class.
 // LINES: rows of x1 y1 z1 x2 y2 z2 kind (0 the pavement's edge, 1 a step that blocks, 2 a low step).
@@ -91,6 +158,8 @@ void egg_draw(void* h, const uint8_t* const* frames, int n, double v, double ome
     e.engine.set_overlays(std::move(b), {});
     e.engine.set_input(std::move(in));
     e.engine.render(std::vector<const uint8_t*>(frames, frames + n), e.out);
+    floor(e);
+    e.engine.draw_overlays(e.out);
     for (int i = 0; i < nlines; ++i) line(e, lines + 7 * i);
     std::memcpy(out, e.out.data(), e.out.size());
 }
