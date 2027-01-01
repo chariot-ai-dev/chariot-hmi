@@ -8,6 +8,10 @@ main { flex: 1; min-height: 0; display: grid; gap: .6em; padding: .6em; grid-tem
 #frame { position: relative; flex: 1; min-height: 0; background: #22252a; }
 #picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 #old { position: absolute; top: 40%; width: 100%; text-align: center; background: #b3261e; color: #fff; font-size: 1.6rem; font-weight: 700; padding: .3em; }
+#mark { position: absolute; width: 1.6em; height: 1.6em; margin: -.8em; border: .25em solid #3cdc5a; border-radius: 50%; pointer-events: none; }
+#park { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; } #park p { font-weight: 700; } #park span { display: flex; gap: .3em; }
+#saying { margin-left: auto; } #words { font: inherit; width: 16em; min-width: 0; padding: .4em; border: 1px solid var(--line); }
+#answer button { background: #1c7c35; color: #fff; } #answer button + button { background: #4a4f57; }
 #switch { display: flex; }
 button { font: inherit; font-weight: 700; color: inherit; background: #eceef1; border: 1px solid var(--line); border-radius: .3em; padding: .45em .8em; cursor: pointer; }
 #switch button { flex: 1; border-radius: 0; }

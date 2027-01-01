@@ -3,6 +3,7 @@
 It knows nothing of a simulator. Whoever moves the chair makes a Cockpit, serves it, and calls it (README.md):
   wish()               what the rider asks now, already judged: silence, an old picture or no driver is no wish
   wishes()             the same with every message since the last call before it
+  requests()           what was asked in words since the last call: a voice assistant's words, or the page's
   wanted()             the views somebody looks at; only these need a picture
   picture(view, ...)   the newest picture of a view, as JPEG
   status(...)          what the chair does now
@@ -46,7 +47,7 @@ class Cockpit:
         self.pictures, self.asked, self.taken = {}, {}, {}
         self.hands = deque(maxlen=100)                       # every message since the chair last asked: (when, Wish)
         self.now, self.events, self.count, self.turn = {}, deque(maxlen=400), 0, 0
-        self.wrong, self.place = deque(maxlen=WRONG), False
+        self.wrong, self.place, self.words = deque(maxlen=WRONG), False, deque(maxlen=8)
         self.file = open(log, "a", buffering=1) if log else None
 
     # ---- the rider's side
@@ -101,6 +102,20 @@ class Cockpit:
         with self.lock:
             self.place = self.place or self._is(token)
             return self._is(token)
+
+    def ask(self, token, m):
+        """A wish in words, from the driver's page or a voice assistant that has the driver's token: {"intent": …, its values, "u", "v", "seen"}. What it means is
+        the chair's to judge."""
+        with self.lock:
+            if self._is(token):
+                self.words.append(m)
+            return self._is(token)
+
+    def requests(self):
+        with self.lock:
+            out = list(self.words)
+            self.words.clear()
+            return out
 
     def _is(self, token):
         return bool(self.token) and isinstance(token, str) and hmac.compare_digest(token.encode(), self.token.encode())
@@ -256,6 +271,8 @@ def handler(cockpit):
                 why = cockpit.push(token, m)
             elif self.path == "/leave":
                 why = None if cockpit.leave(token or m.get("token")) else "not the driver"
+            elif self.path == "/ask":
+                why = None if cockpit.ask(token, m) else "not the driver"
             elif self.path == "/place":
                 why = None if cockpit.move(token) else "not the driver"
             else:

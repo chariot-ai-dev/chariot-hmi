@@ -93,6 +93,7 @@ function draw(s) {
   $('place').hidden = !driving;
   $('who').textContent = driving ? 'Your hand is on the stick' : refusal || (s.driver === 'other' ? 'Watching: someone else drives' : 'Watching: nobody drives');
   for (const id of ['stick', 'press']) $(id).classList.toggle('off', !driving);
+  parking(s);
   const box = $('events').closest('div'), end = !box.held;
   // It follows the news unless somebody scrolled up in it. (Asked by the distance to the end alone, a few lines at once stopped it for good.)
   box.onwheel = box.onpointerup = box.onkeyup = () => setTimeout(() => { box.held = box.scrollTop + box.clientHeight < box.scrollHeight - 30; }, 150);
@@ -104,6 +105,34 @@ function draw(s) {
   }
   if (s.events.length && end) box.scrollTop = box.scrollHeight;
 }
+
+// ---- parking, and wishes in words: the way a voice assistant takes too (POST /ask)
+let touched = null;
+const ask = m => { post('/ask', m).catch(() => {}); touched = null; };
+function parking(s) {
+  const q = s.parking || {};
+  $('park').hidden = !driving;
+  if (q.asks) touched = null;
+  $('ask').textContent = q.asks || (q.busy ? (s.word === 'PARKING' ? 'I am parking' : 'I look …') : touched ? 'How shall I stand there?' : 'Touch a place in the EGG picture to park there');
+  $('answer').hidden = !q.asks;
+  $('stands').hidden = !touched;
+  $('mark').hidden = !touched;
+}
+$('picture').onclick = e => {
+  const box = $('picture'), b = box.getBoundingClientRect(), w = box.naturalWidth, h = box.naturalHeight, k = Math.min(b.width / w, b.height / h);
+  const u = (e.clientX - b.x - (b.width - w * k) / 2) / (w * k), v = (e.clientY - b.y - (b.height - h * k) / 2) / (h * k);
+  if (!driving || view !== 'egg' || !(u > 0 && u < 1 && v > 0 && v < 1)) return;
+  touched = {u, v, seen: shown.number};
+  $('mark').style.left = `${e.clientX - b.x}px`; $('mark').style.top = `${e.clientY - b.y}px`;
+};
+$('park').onsubmit = e => {
+  e.preventDefault();
+  const b = e.submitter;
+  if (b && b.dataset.stand) ask({intent: 'PARK', spot: 'TOUCHED', stand: b.dataset.stand, ...touched});
+  else if (b && b.dataset.intent) ask({intent: b.dataset.intent});
+  else if ($('words').value) { ask({say: $('words').value, ...touched}); $('words').value = ''; }
+  if (document.activeElement) document.activeElement.blur();
+};
 
 // ---- the seat. The code comes after the # of the link: a browser never sends that part
 let refusal = '';

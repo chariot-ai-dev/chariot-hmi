@@ -19,6 +19,7 @@ class Egg:
         lib.egg_draw.argtypes = [C.c_void_p, C.POINTER(C.c_void_p), C.c_int, C.c_double, C.c_double, C.c_double, D, C.c_int, D, C.c_int,
                                  C.c_double, C.c_double, C.c_int, C.c_double, C.c_double, C.c_char_p, C.c_char_p, C.c_void_p]
         lib.egg_draw.restype = None
+        lib.egg_floor.argtypes, lib.egg_floor.restype = [C.c_void_p, C.c_double, C.c_double, D], C.c_int
         lib.egg_map.argtypes, lib.egg_map.restype = [C.c_void_p, C.c_void_p, C.c_int, C.c_double], None
         rows = np.array([tuple(pose) + tuple(lens) for _, pose, lens in cameras], np.float64)
         self.names, self.sizes = [c[0] for c in cameras], [(int(c[2][1]), int(c[2][0]), 3) for c in cameras]
@@ -33,6 +34,11 @@ class Egg:
         somebody is there soon (violet). Rows from x = -HALF m on (forward is up), columns from y = -HALF on (left)."""
         m = np.ascontiguousarray(np.stack([room, people], -1).clip(0, 1) * 255, np.float64).astype(np.uint8)
         self.lib.egg_map(self.h, m.ctypes.data, len(m), half)
+
+    def floor(self, u, v):
+        """(x, y) in the chair's frame below the point of the picture at U of its width and V of its height, or None."""
+        out = np.zeros(2)
+        return tuple(map(float, out)) if self.lib.egg_floor(self.h, u * self.shape[1], v * self.shape[0], out.ctypes.data_as(D)) else None
 
     def draw(self, frames, v, omega, dt, boxes=(), lines=(), forward=0.0, left=0.0, button=False, v_max=1.5, w_max=1.0, mode="", reason=""):
         """FRAMES {name: BGR array}; one that is missing leaves grey: do not pass an old one. BOXES, LINES: see egg.cc. → a BGR array."""

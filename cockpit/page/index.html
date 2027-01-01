@@ -10,7 +10,13 @@
 <header id="band">SIMULATION – not a real chair</header>
 <main>
   <section id="view">
-    <div id="frame"><img id="picture" alt="The view around the chair"><p id="old">No picture</p></div>
+    <div id="frame"><img id="picture" alt="The view around the chair"><i id="mark" hidden></i><p id="old">No picture</p></div>
+    <form id="park">
+      <p id="ask" aria-live="polite">Touch a place in the EGG picture to park there</p>
+      <span id="stands" hidden><button data-stand="ANY">Any way</button><button data-stand="BACK">Back first</button><button data-stand="NOSE">Nose first</button><button data-stand="SIDE">Along the wall</button></span>
+      <span id="answer" hidden><button data-intent="YES">Yes</button><button data-intent="NO">No</button></span>
+      <span id="saying"><input id="words" autocomplete="off" placeholder="or in words: park on the right" aria-label="A wish in words"><button>Say</button></span>
+    </form>
     <nav id="switch" aria-label="Which view">
       <button data-view="rl">RL</button><button data-view="fl">FL</button><button data-view="egg">EGG</button><button data-view="fr">FR</button><button data-view="rr">RR</button>
     </nav>

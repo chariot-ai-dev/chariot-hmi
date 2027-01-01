@@ -85,18 +85,19 @@ void dot(std::vector<uint8_t>& img, int w, int h, double u, double v, const uint
 
 void line(Egg& e, const double* l) {
     const int w = int(e.engine.width()), h = int(e.engine.height()), kind = int(l[6]);
-    static const uint8_t colours[3][3] = {{235, 235, 235}, {0, 140, 255}, {0, 230, 255}};   // BGR: edge of the pavement, blocking step, low step
+    static const uint8_t colours[4][3] = {{235, 235, 235}, {0, 140, 255}, {0, 230, 255}, {90, 220, 60}};   // BGR: edge of the pavement, blocking step, low step, where it will park
     const double len = std::hypot(l[3] - l[0], l[4] - l[1]);
     const int n = std::max(1, int(std::ceil(len / 0.2)));
     double pu = 0, pv = 0;
     bool have = false;
     for (int i = 0; i <= n; ++i) {
         const double t = double(i) / n, P[3] = {l[0] + (l[3] - l[0]) * t, l[1] + (l[4] - l[1]) * t, l[2] + (l[5] - l[2]) * t};
-        const auto px = e.engine.world_to_px(P);
+        auto px = e.engine.world_to_px(P);
+        if (px.empty() && kind == 3) px = e.engine.floor_to_px(P[0], P[1]);      // no camera sees it, close by the chair: it is a wish, not a thing seen
         if (px.empty()) { have = false; continue; }
         const double u = px[0].first, v = px[0].second, d = std::hypot(u - pu, v - pv);
         if (have && d < 0.15 * w)                              // farther apart: two cameras paint the two ends
-            for (int k = 0; k <= int(d); ++k) dot(e.out, w, h, pu + (u - pu) * k / std::max(1.0, d), pv + (v - pv) * k / std::max(1.0, d), colours[kind % 3]);
+            for (int k = 0; k <= int(d); ++k) dot(e.out, w, h, pu + (u - pu) * k / std::max(1.0, d), pv + (v - pv) * k / std::max(1.0, d), colours[kind % 4]);
         pu = u; pv = v; have = true;
     }
 }
@@ -129,6 +130,18 @@ const char* egg_error(void* h) { return static_cast<Egg*>(h)->error.c_str(); }
 int egg_width(void* h) { return int(static_cast<Egg*>(h)->engine.width()); }
 int egg_height(void* h) { return int(static_cast<Egg*>(h)->engine.height()); }
 void egg_free(void* h) { delete static_cast<Egg*>(h); }
+
+// The floor below the pixel (U, V) of the picture: 1 and its x and y, or 0. On the bowl's wall: where the eye's ray meets the floor.
+int egg_floor(void* h, double u, double v, double* out) {
+    const auto& engine = static_cast<Egg*>(h)->engine;
+    const auto& p = engine.params();
+    double P[3];
+    if (!engine.surface(engine.layout(u, v), P) || P[2] >= 0.9 * p.eye_z) return 0;
+    const double k = p.eye_z / (p.eye_z - std::max(0.0, P[2]));
+    out[0] = p.ox + (P[0] - p.ox) * k;
+    out[1] = P[1] * k;
+    return 1;
+}
 
 // MAP: n x n x 2 bytes for the floor within HALF metres, laid over it as colour: how little room there is, and where people may be. n 0: none.
 void egg_map(void* h, const uint8_t* map, int n, double half) {
