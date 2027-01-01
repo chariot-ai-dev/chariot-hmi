@@ -28,6 +28,11 @@
     <h1 id="word">NO CONNECTION</h1>
     <p id="numbers">This page needs JavaScript</p>
   </section>
+  <section id="signals" aria-label="The chair's lamps and sounds">
+    <p id="lamps"><i data-lamp="left" title="blinker left">◀</i><i data-lamp="tail" title="tail light">tail</i><i data-lamp="stop" title="stop lamp">stop</i><i data-lamp="back" title="reversing light">back</i><i data-lamp="right" title="blinker right">▶</i></p>
+    <p id="sound"></p>
+    <div><button id="horn">Horn (H)</button><span id="light" aria-label="Tail light">Tail light <button data-light="auto">auto</button><button data-light="off">off</button><button data-light="on">on</button></span><button id="mute">Sound on</button></div>
+  </section>
   <section id="hand">
     <div id="stick" role="application" aria-label="Joystick: hold its button and push it the way you want to go"><i id="knob"></i></div>
     <div id="side">
@@ -36,7 +41,7 @@
       <p id="who">Watching</p>
     </div>
     <p id="next" aria-live="polite"></p>
-    <p id="help">Mouse: hold the wheel button and move the mouse, the stick goes with it, its button pressed. Left button: the stick alone. Keys: arrows or WASD, and Space. Gamepad: any face or shoulder button. Phone: one thumb on each.</p>
+    <p id="help">Mouse: hold the wheel button and move the mouse, the stick goes with it, its button pressed. Left button: the stick alone. Keys: arrows or WASD, and Space; H: horn. Gamepad: any face or shoulder button. Phone: one thumb on each.</p>
   </section>
   <section id="log">
     <p><b>Log</b> <a href="/log" download>download</a> <button id="place" hidden>Put the chair elsewhere</button></p>

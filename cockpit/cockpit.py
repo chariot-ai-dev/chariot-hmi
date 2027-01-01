@@ -4,6 +4,7 @@ It knows nothing of a simulator. Whoever moves the chair makes a Cockpit, serves
   wish()               what the rider asks now, already judged: silence, an old picture or no driver is no wish
   wishes()             the same with every message since the last call before it
   requests()           what was asked in words since the last call: a voice assistant's words, or the page's
+  horn, light          how often the driver pressed the horn; and the light switch: auto, off, on
   wanted()             the views somebody looks at; only these need a picture
   picture(view, ...)   the newest picture of a view, as JPEG
   status(...)          what the chair does now
@@ -26,6 +27,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 VIEWS = ("rl", "fl", "egg", "fr", "rr")
+LIGHTS = ("auto", "off", "on")
 SILENCE = 0.3                          # s without a message from the driver: the stick counts as let go
 OLD = 1.0                              # s: a picture older than this is no picture to drive by
 LEASE, AWAY = 5.0, 60.0                # s without a message, or with the page not in front: the seat is free again
@@ -48,6 +50,7 @@ class Cockpit:
         self.hands = deque(maxlen=100)                       # every message since the chair last asked: (when, Wish)
         self.now, self.events, self.count, self.turn = {}, deque(maxlen=400), 0, 0
         self.wrong, self.place, self.words = deque(maxlen=WRONG), False, deque(maxlen=8)
+        self.horn, self.light = 0, "auto"
         self.file = open(log, "a", buffering=1) if log else None
 
     # ---- the rider's side
@@ -110,6 +113,23 @@ class Cockpit:
             if self._is(token):
                 self.words.append(m)
             return self._is(token)
+
+    def sound(self, token):
+        """The driver presses the horn. How often it may sound is the chair's to judge."""
+        with self.lock:
+            self.horn += self._is(token)
+            return self._is(token)
+
+    def lamp(self, token, light):
+        """The driver turns the light switch. → None or why it is refused"""
+        with self.lock:
+            if not self._is(token):
+                return "not the driver"
+            if light not in LIGHTS:
+                return "not a light"
+            self.light = light
+        self.event("rider", asked="light " + light)
+        return None
 
     def requests(self):
         with self.lock:
@@ -188,7 +208,7 @@ class Cockpit:
     def view(self, since, token=None):
         with self.lock:
             t = self.clock()
-            return dict(self.now, run=self.run, news_ms=round(min(1e9, 1000 * (t - self.told))), driver="you" if self._is(token) else "other" if self.token and t - self.last < LEASE else "none",
+            return dict(self.now, run=self.run, light=self.light, news_ms=round(min(1e9, 1000 * (t - self.told))), driver="you" if self._is(token) else "other" if self.token and t - self.last < LEASE else "none",
                         events=[e for e in self.events if e["n"] > since], log=bool(self.file))
 
     def newest(self, view, after, wait):
@@ -208,7 +228,7 @@ class Cockpit:
 
 PAGE = Path(__file__).resolve().parent / "page"
 FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript"),
-         "/stick.js": ("stick.js", "text/javascript")}
+         "/stick.js": ("stick.js", "text/javascript"), "/signals.js": ("signals.js", "text/javascript")}
 
 
 def known_host(header):
@@ -273,6 +293,10 @@ def handler(cockpit):
                 why = None if cockpit.leave(token or m.get("token")) else "not the driver"
             elif self.path == "/ask":
                 why = None if cockpit.ask(token, m) else "not the driver"
+            elif self.path == "/horn":
+                why = None if cockpit.sound(token) else "not the driver"
+            elif self.path == "/light":
+                why = cockpit.lamp(token, m.get("light"))
             elif self.path == "/place":
                 why = None if cockpit.move(token) else "not the driver"
             else:

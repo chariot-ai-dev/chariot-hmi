@@ -29,6 +29,12 @@ A stick with one push button on top. The page only sends both; what they mean is
 - Watching is open to everyone who reaches the address. Driving needs the code of this run. There is no encryption of its own: use it
   inside a private network only.
 
+## Lamps and sounds
+
+Under the state stand the chair's lamps as `status(signals=)` has them: `left right` (this side blinks; the page counts `phase_ms` on, modulo `period_ms`, lit for
+`on_ms`), `stop tail back`, `why`, and `sound` (`chime horn back`) with `sound_seq`: a new number is one sound. The page makes the sounds itself, after the
+first press or key on it (a browser's rule); "Sound on" turns them off for this page only. The driver alone has the horn (button, H) and the switch of the tail light.
+
 ## The interface
 
 ```python
@@ -41,6 +47,7 @@ for view in c.wanted():              # of rl fl egg fr rr: what somebody looks a
     c.picture(view, number, taken, jpeg)      # taken: time.monotonic() when the world was so
 c.status(state=, word=, why=, speed=, brake=, source=, ...)      # source: where lines and objects come from
 c.event(who, asked=, did=, why=)     # one line of the log
+c.horn, c.light                      # how often the horn was pressed; "auto", "off" or "on"
 c.new_place()                        # True once when the driver asked for another place
 ```
 
@@ -50,4 +57,4 @@ comes. The page never works out a state: after 0.5 s without news it says NO CON
 
 A page asks for the next picture when it has the last one. So none can queue up on a slow line, and each carries its age.
 
-Tests: `python3 -m unittest discover -s cockpit/test` and `node --test cockpit/test/stick.test.mjs`.
+Tests: `python3 -m unittest discover -s cockpit/test` and `node --test cockpit/test/*.test.mjs`.

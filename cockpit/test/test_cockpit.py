@@ -86,6 +86,19 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.push(4), "late")
         self.assertEqual(self.c.wish().forward, 0.0)
 
+    def test_horn_and_light_are_the_drivers(self):
+        self.assertFalse(self.c.sound("another"))
+        self.assertFalse(self.c.sound(None))
+        self.assertEqual(self.c.lamp("another", "on"), "not the driver")
+        self.assertEqual((self.c.horn, self.c.light), (0, "auto"))
+        self.assertTrue(self.c.sound(self.token))
+        self.assertIsNone(self.c.lamp(self.token, "on"))
+        for wrong in ("bright", None, [], 1):
+            self.assertEqual(self.c.lamp(self.token, wrong), "not a light")
+        self.assertEqual((self.c.horn, self.c.light), (1, "on"))
+        self.c.leave(self.token)
+        self.assertFalse(self.c.sound(self.token))
+
     def test_bad_messages(self):
         for m in ({}, dict(n=1, forward=float("nan"), right=0, button=False), dict(n=1, forward=1, right=0, button="no")):
             self.assertEqual(self.c.push(self.token, m), "not a stick message")
@@ -128,6 +141,19 @@ class Http(unittest.TestCase):
         self.assertEqual(self.ask("GET", "/")[0], 200)
         self.assertEqual(self.ask("POST", "/drive", dict(code="x"), Content_Type="application/json")[0], 403)
         self.assertEqual(self.ask("POST", "/stick", dict(n=1, forward=1, right=0, button=False), Content_Type="application/json")[0], 403)
+
+    def test_the_horn_needs_the_code(self):
+        j = {"Content_Type": "application/json"}
+        for path, m in (("/horn", {}), ("/light", dict(light="on"))):
+            self.assertEqual(self.ask("POST", path, m, **j)[0], 403)
+        token = json.loads(self.ask("POST", "/drive", dict(code="ABCD2345"), **j)[1])["token"]
+        for path, m in (("/horn", {}), ("/light", dict(light="on"))):
+            self.assertEqual(self.ask("POST", path, m, X_Driver=token, **j)[0], 200)
+        self.assertEqual(self.c.horn, 1)
+        self.c.status(speed=0.0, signals=dict(left=True))
+        s = json.loads(self.ask("GET", "/state")[1])
+        self.assertEqual((s["light"], s["signals"]), ("on", dict(left=True)))
+        self.assertEqual(self.ask("GET", "/signals.js")[0], 200)
 
     def test_an_old_picture_is_given_only_when_no_other_comes_and_says_its_age(self):
         self.c.picture("egg", 7, self.c.clock() - 5, b"old")

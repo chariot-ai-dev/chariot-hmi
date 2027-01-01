@@ -1,5 +1,6 @@
 // The page: shows the newest picture, state and log, and sends the stick 20 times a second while this browser drives.
 import {KEYS, fromKeys, fromDrag, fromPad} from './stick.js';
+import {Ear, WORDS, lamps, play} from './signals.js';
 
 const $ = id => document.getElementById(id);
 const OLD_MS = 1000, SEND_MS = 50;
@@ -94,6 +95,7 @@ function draw(s) {
   $('who').textContent = driving ? 'Your hand is on the stick' : refusal || (s.driver === 'other' ? 'Watching: someone else drives' : 'Watching: nobody drives');
   for (const id of ['stick', 'press']) $(id).classList.toggle('off', !driving);
   parking(s);
+  signals(s);
   const box = $('events').closest('div'), end = !box.held;
   // It follows the news unless somebody scrolled up in it. (Asked by the distance to the end alone, a few lines at once stopped it for good.)
   box.onwheel = box.onpointerup = box.onkeyup = () => setTimeout(() => { box.held = box.scrollTop + box.clientHeight < box.scrollHeight - 30; }, 150);
@@ -134,6 +136,34 @@ $('park').onsubmit = e => {
   if (document.activeElement) document.activeElement.blur();
 };
 
+// ---- lamps and sounds. A browser plays nothing before the first press or key on the page
+let shining = null, sounded = '', until = 0, audio = null, mute = false;
+const ear = new Ear();
+function signals(s) {
+  const q = s.signals && s.news_ms < NEWS_MS ? s.signals : null;
+  shining = q && {...q, at: performance.now() - s.news_ms};
+  const sound = q && ear.hears(q);
+  if (sound) {
+    sounded = WORDS[sound]; until = performance.now() + 1200;
+    if (audio && !mute) play(audio, sound);
+  }
+  $('sound').textContent = !q ? (s.speed === undefined ? '' : 'No lamps here') : performance.now() < until ? '♪ ' + sounded : q.why;
+  $('horn').disabled = !driving || !q;
+  for (const b of $('light').children) { b.disabled = !driving || !q; b.classList.toggle('on', b.dataset.light === s.light); }
+}
+function shine() {
+  const ms = shining ? performance.now() - shining.at : Infinity, on = ms < NEWS_MS ? lamps(shining, ms) : {};
+  for (const i of $('lamps').children) i.classList.toggle('on', !!on[i.dataset.lamp]);
+}
+const honk = () => { if (driving) post('/horn', {}).catch(() => {}); };
+// at the press, and without the focus: Space is the button on the stick
+$('horn').onpointerdown = e => { if (e.button === 0) honk(); };
+$('horn').onmousedown = e => e.preventDefault();
+$('horn').onclick = e => { if (e.detail === 0) honk(); $('horn').blur(); };
+$('light').onclick = e => { if (e.target.dataset.light) { post('/light', {light: e.target.dataset.light}).catch(() => {}); e.target.blur(); } };
+$('mute').onclick = () => { mute = !mute; $('mute').textContent = mute ? 'Sound off' : 'Sound on'; $('mute').blur(); };
+for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { try { audio ??= new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch (e) { /* it stays silent */ } }, true);
+
 // ---- the seat. The code comes after the # of the link: a browser never sends that part
 let refusal = '';
 $('code').value = decodeURIComponent(location.hash.slice(1));
@@ -168,6 +198,7 @@ function stick() {
 }
 setInterval(() => {
   silence();
+  shine();
   const w = driving ? stick() : {forward: 0, right: 0, button: false}, r = $('stick').clientWidth / 2 - $('knob').offsetWidth / 2;
   $('knob').style.transform = `translate(${w.right * r}px, ${-w.forward * r}px)`;
   $('stick').classList.toggle('pressed', w.button);
@@ -182,6 +213,7 @@ const typing = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
   if (!driving || typing(e)) return;
   if (e.code === 'Space') { down.space = true; e.preventDefault(); }
+  else if (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) honk(); }
   else if (KEYS[e.code]) { held[e.code] ??= performance.now(); e.preventDefault(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') { down.space = false; if (driving && !typing(e)) e.preventDefault(); } delete held[e.code]; });
