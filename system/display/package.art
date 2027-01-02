@@ -9,6 +9,7 @@ import system.drive.*
 
 node atomic ChairDisplay {
     tipc type=0xD07D2D01 instance=0
+    requires_timers                                // tries again while the rig or a shelf is missing
     reporting = true
     tag = "Disp"
     ports {

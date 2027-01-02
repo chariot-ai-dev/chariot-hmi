@@ -1,0 +1,7 @@
+# /usr/lib/sysusers.d/chariot-view.conf, by the chair's package: who may see the camera pictures and the ground map.
+g chariot-view -
+u display - "Chariot's picture service"
+u link - "Chariot's link to the phone"
+m display chariot-view
+m link chariot-view
+m theia chariot-view

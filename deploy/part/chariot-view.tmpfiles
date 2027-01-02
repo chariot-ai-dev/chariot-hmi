@@ -1,0 +1,7 @@
+# /usr/lib/tmpfiles.d/chariot-view.conf, by the chair's package. At every start of the board, before Theia:
+# the socket's folder (setgid: the socket in it is the group's), and the shelves, empty, theia's and readable by the group.
+# perception takes them over as they are (it keeps their group).
+d /run/chair                     2770 root  chariot-view -
+f /dev/shm/chariot.cameras       0640 theia chariot-view -
+f /dev/shm/chariot.cameras.ask   0660 theia chariot-view -
+f /dev/shm/chariot.ground_map    0640 theia chariot-view -

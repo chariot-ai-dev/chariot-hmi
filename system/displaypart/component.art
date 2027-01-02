@@ -1,0 +1,11 @@
+// The picture service as a part of its own (deploy/part): one process with the one node.
+package system.displaypart
+
+import system.display.*
+
+composition DisplayProc {
+    prototype ChairDisplay chair_display
+}
+cluster DisplayPart {
+    composition DisplayProc display
+}

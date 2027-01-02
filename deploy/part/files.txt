@@ -1,0 +1,5 @@
+# The part's folder as the chair's part tool takes it: payload path, then where it comes from.
+tree.json          deploy/part/tree.json
+files/display      bazel-bin/deploy/part/display        (built for ai64)
+files/picture_get  bazel-bin/deploy/part/picture_get    (built for ai64)
+files/display.json deploy/part/display.json

@@ -30,3 +30,5 @@ local socket of `chair/picture.hh` (chariot-contracts). **To look at only**: not
 arithmetic on the cameras' own YCbCr, encoded without colour conversion (`jpeg420.cc`). `service.cc` answers a question,
 `server.cc` is the socket, `runner.cc` joins them with the newest messages, `impl/` is the Theia node (`system/display`).
 `bazel test //display:display_test`; run the binary with a folder as argument for a sample of each view (drawn pictures).
+
+On the chair it runs as a part of its own: `deploy/part/README.md`.

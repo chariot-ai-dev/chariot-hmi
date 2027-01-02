@@ -1,0 +1,39 @@
+# The picture service as a part of its own (README.md): the program, and the tool that asks it for a picture by hand.
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+cc_library(
+    name = "log",
+    hdrs = ["main/lib/Log.hh"],
+    includes = ["main"],
+    deps = ["@pero_theia//platform/runtime:runtime"],
+)
+
+cc_library(
+    name = "own_config",
+    srcs = ["own_config.cc"],
+    copts = COPTS,
+    alwayslink = True,
+)
+
+cc_binary(
+    name = "display",
+    srcs = ["main/main.cc"],
+    copts = COPTS,
+    linkopts = ["-lpthread"],
+    deps = [
+        ":log",
+        ":own_config",
+        "//display/impl:display_impl",
+        "//display/lib:display_lib",
+        "@pero_theia//platform/supervisor/tombstone:tombstone",
+    ],
+)
+
+cc_binary(
+    name = "picture_get",
+    srcs = ["picture_get.cc"],
+    copts = COPTS,
+    deps = ["@chariot_contracts//include/chair"],
+)

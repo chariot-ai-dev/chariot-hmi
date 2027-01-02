@@ -1,0 +1,9 @@
+{"package": "system.displaypart",
+ "nodes": {"chair_display": {
+   "socket": "/run/chair/pictures.sock",
+   "poses": "/opt/theia/current/share/perception/rig_poses.json",
+   "lenses": "/opt/theia/current/share/perception/lenses.json",
+   "cameras": "/chariot.cameras",
+   "map_shelf": "/chariot.ground_map",
+   "source": "live",
+   "nice": 19}}}

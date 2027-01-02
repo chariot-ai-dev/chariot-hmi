@@ -1,0 +1,4 @@
+{"name": "display", "version": "@VERSION@", "strategy": "one_for_one", "max_restarts": 3, "max_seconds": 60,
+ "children": [{"name": "display-pictures", "type": "worker", "restart": "permanent", "shutdown": 2000, "user": "display",
+               "memory_max_bytes": 100663296, "core": false, "start_cmd": ["@DIR@/display"],
+               "nodes": [{"name": "chair_display", "tipc_type": "0xD07D2D01", "tipc_instance": "0"}]}]}

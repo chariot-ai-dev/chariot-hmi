@@ -17,3 +17,10 @@ ln -s "$CONTRACTS/system/drive" "$T/system/drive"
 if [ "$CHECK" = --check ]; then diff -r "$T/display/lib" "$PKG/display/lib"; diff -r "$T/proto/system/display" "$PKG/proto/system/display"; echo "generated code is current"
 else rm -rf "$PKG/display/lib" "$PKG/proto/system/display"; mkdir -p "$PKG/proto/system"; cp -r "$T/display/lib" "$PKG/display/lib"; cp -r "$T/proto/system/display" "$PKG/proto/system/display"; fi
 if [ ! -e "$PKG/display/impl/ChairDisplay_handlers.cc" ]; then cp "$T"/display/impl/* "$PKG/display/impl/"; fi
+
+# deploy/part: the main of the picture service as a part of its own (system/displaypart/component.art).
+cp -r "$PKG/system/displaypart" "$T/system/displaypart"
+(cd "$T" && ${ARTHEIA:-artheia} gen-fc system/displaypart/component.art --out apps --proto-out proto)
+sed 's|"src/lib/ChairDisplay.hh"|"display/lib/ChairDisplay.hh"|' "$T/apps/DisplayProc/main/main.cc" > "$T/main.cc"
+if [ "$CHECK" = --check ]; then diff "$T/main.cc" "$PKG/deploy/part/main/main.cc"; diff "$T/apps/DisplayProc/lib/Log.hh" "$PKG/deploy/part/main/lib/Log.hh"; echo "the part's main is current"
+else cp "$T/main.cc" "$PKG/deploy/part/main/main.cc"; cp "$T/apps/DisplayProc/lib/Log.hh" "$PKG/deploy/part/main/lib/Log.hh"; fi
