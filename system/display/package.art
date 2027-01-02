@@ -1,0 +1,36 @@
+// display: the chair's pictures for the rider's screen (chair/picture.hh): the egg and the views front, left, right, rear.
+// ChairDisplay keeps the newest of what the chair believes (pose, map, people, way); a picture is made only when somebody
+// asks on the local socket. Nothing that drives reads anything from here.
+//
+// Codegen: tools/gen_code.sh <chariot-contracts checkout>
+package system.display
+
+import system.drive.*
+
+node atomic ChairDisplay {
+    tipc type=0xD07D2D01 instance=0
+    reporting = true
+    tag = "Disp"
+    ports {
+        receiver pose_in   requires PoseOdomFeed
+        receiver map_in    requires GroundMapFeed     // the cells: chariot-spatial ground/map_shelf.hh
+        receiver tracks_in requires TrackFeed
+        receiver plan_in   requires DrivePlanFeed
+    }
+    params {
+        socket     : string = "/run/chair/pictures.sock"
+        cameras    : string = "/chariot.cameras"      // the camera shelf CamSource writes (chair/camera_shelf.hh)
+        map_shelf  : string = "/chariot.ground_map"
+        poses      : string = ""                      // the master's generated rig_poses.json; required
+        lenses     : string = ""                      // chariot-perception's lenses.json; required
+        source     : string = "live"                  // live | simulation | replay: said in every picture's head
+        egg_width  : uint32 = 480                     // widths are cut to a multiple of 16
+        egg_height : uint32 = 480
+        view_width : uint32 = 480
+        view_height: uint32 = 360
+        max_age_ms : uint32 = 500                     // a camera picture or a piece of knowledge older than this is not shown
+        max_per_s  : uint32 = 5                       // pictures made a second, all views together
+        quality    : uint32 = 70                      // JPEG
+        nice       : uint32 = 19                      // the process's and its session group's niceness (0..19)
+    }
+}

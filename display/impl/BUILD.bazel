@@ -1,0 +1,27 @@
+# The handlers of system/display/package.art (display/lib is generated: tools/gen_code.sh).
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# The node's state: a leaf target, because both the generated lib and the handlers include it.
+cc_library(
+    name = "display_state",
+    hdrs = ["ChairDisplay_state.hh"],
+    includes = [".."],
+    copts = ["-std=c++17", "-fPIC"],
+    deps = [
+        "//display:runner",
+        "@pero_theia//platform/runtime:runtime",
+    ],
+)
+
+cc_library(
+    name = "display_impl",
+    srcs = ["ChairDisplay_handlers.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra", "-fPIC"],
+    deps = [
+        "//display/lib:display_lib",
+        "//display:rig_json",
+        "@chariot_contracts//include/chair:convert",
+    ],
+)
