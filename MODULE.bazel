@@ -1,8 +1,19 @@
-# chariot-hmi: the surround view (surround/) and the display (web/: Python, no Bazel targets). Plain C++: neither Theia
-# nor chariot-contracts is needed yet. In the system build the chariot master resolves this module from its source lock (ADR-006).
+# chariot-hmi: the surround view (surround/), the chair's picture service (display/) and the simulated chair's page (web/,
+# cockpit/: Python, no Bazel targets). surround/ is plain C++. display/ is built against Theia (`pero_theia`),
+# chariot-contracts and the map shelf of chariot-spatial, which are not overridden here: the chariot master resolves this
+# module from its source lock (ADR-006).
 module(name = "chariot_hmi", version = "0.0.0")
 
 bazel_dep(name = "rules_cc", version = "0.2.17")
 
-# surround:jpeg
+# The platform; its nlohmann/json reads the rig files.
+bazel_dep(name = "pero_theia", version = "0.1.0")
+
+# The messages (system.drive), the picture socket and the camera shelf.
+bazel_dep(name = "chariot_contracts", version = "0.0.0")
+
+# The ground map's cells (//ground:map_shelf).
+bazel_dep(name = "chariot_spatial", version = "0.0.0")
+
+# surround:jpeg, display
 bazel_dep(name = "libjpeg_turbo", version = "3.1.3.bcr.6")

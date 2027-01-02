@@ -1,0 +1,52 @@
+# display: the chair's pictures for the rider's screen (README.md). To look at only.
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+COPTS = ["-std=c++17", "-Wall", "-Wextra", "-fPIC"]
+
+# The picture itself: tables, overlay, JPEG, what is answered. No Theia, no socket.
+cc_library(
+    name = "picture",
+    srcs = ["jpeg420.cc", "overlay.cc", "service.cc", "views.cc"],
+    hdrs = ["jpeg420.hh", "overlay.hh", "service.hh", "views.hh"],
+    copts = COPTS,
+    linkopts = ["-lm", "-lrt"],
+    deps = [
+        "@chariot_contracts//include/chair",
+        "@libjpeg_turbo//:jpeg",
+    ],
+)
+
+# The socket, and the service on its thread with the newest messages and the map's shelf.
+cc_library(
+    name = "runner",
+    srcs = ["runner.cc", "server.cc"],
+    hdrs = ["runner.hh", "server.hh"],
+    copts = COPTS,
+    linkopts = ["-lpthread", "-lrt"],
+    deps = [
+        ":picture",
+        "@chariot_contracts//include/chair:convert",
+        "@chariot_spatial//ground:map_shelf",
+    ],
+)
+
+cc_library(
+    name = "rig_json",
+    srcs = ["rig_json.cc"],
+    hdrs = ["rig_json.hh"],
+    copts = COPTS,
+    deps = [
+        ":picture",
+        "@pero_theia//third_party:nlohmann_json",
+    ],
+)
+
+cc_test(
+    name = "display_test",
+    size = "medium",
+    srcs = ["test/display_test.cc", "test/drawn.hh"],
+    copts = COPTS,
+    deps = [":runner", ":rig_json"],
+)
